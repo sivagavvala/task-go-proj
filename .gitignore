@@ -1,0 +1,16 @@
+# Compiled binaries
+server
+user-server
+*.exe
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store

@@ -1,0 +1,75 @@
+# ---------------------------------------------------------
+# Task GraphQL Schema — task-related types, queries, mutations
+#
+# This file covers the Task Service's API surface.
+# gqlgen merges all .graphqls files into one schema.
+# ---------------------------------------------------------
+
+type Task {
+  id:          Int!
+  title:       String!
+  description: String
+  status:      String!
+  createdBy:   Int!
+}
+
+type TaskResponse {
+  message: String!
+  code:    String!
+  task:    Task
+}
+
+type TaskListResponse {
+  message: String!
+  code:    String!
+  tasks:   [Task!]!
+  total:   Int!
+}
+
+type DeleteResponse {
+  message: String!
+  code:    String!
+}
+
+type TaskStats {
+  message:    String!
+  todo:       Int!
+  inProgress: Int!
+  done:       Int!
+}
+
+type BulkUpdateResult {
+  message:      String!
+  updatedCount: Int!
+}
+
+input CreateTaskInput {
+  title:       String!
+  description: String
+  createdBy:   Int!
+}
+
+input UpdateTaskInput {
+  id:          Int!
+  title:       String
+  description: String
+  status:      String
+}
+
+# ---------------------------------------------------------
+# Task queries and mutations
+# "extend" adds to the Query/Mutation types defined elsewhere
+# ---------------------------------------------------------
+
+type Query {
+  getTask(id: Int!): TaskResponse!
+  listTasks(page: Int, limit: Int, status: String): TaskListResponse!
+  getTaskStats: TaskStats!
+}
+
+type Mutation {
+  createTask(input: CreateTaskInput!): TaskResponse!
+  updateTask(input: UpdateTaskInput!): TaskResponse!
+  deleteTask(id: Int!): DeleteResponse!
+  bulkUpdateStatus(ids: [Int!]!, status: String!): BulkUpdateResult!
+}

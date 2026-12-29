@@ -1,0 +1,82 @@
+// ---------------------------------------------------------
+// user.proto — THE USER SERVICE CONTRACT
+//
+// This is a SEPARATE proto file from task.proto.
+// Each microservice has its own proto — its own contract.
+//
+// The User Service:
+//   1. Manages users (CRUD)
+//   2. Calls Task Service to build a dashboard
+//
+// Notice: we DON'T import task.proto here.
+// The User Service calls Task Service over gRPC at runtime,
+// not at proto level. Each service stays independent.
+// ---------------------------------------------------------
+
+syntax = "proto3";
+
+package user;
+
+option go_package = "task-go-proj/api/pb/userpb";
+
+// ---------------------------------------------------------
+// MESSAGES
+// ---------------------------------------------------------
+
+message User {
+  uint32 id    = 1;
+  string name  = 2;
+  string email = 3;
+}
+
+// ----- Requests -----
+
+message CreateUserRequest {
+  string name  = 1;
+  string email = 2;
+}
+
+message GetUserRequest {
+  uint32 id = 1;
+}
+
+message GetUserDashboardRequest {
+  uint32 user_id = 1;
+}
+
+// ----- Responses -----
+
+message UserResponse {
+  string message = 1;
+  string code    = 2;
+  User   user    = 3;
+}
+
+// TaskSummary — a lightweight copy of task info.
+// We don't import task.proto. Instead we define just
+// the fields we need. This keeps services decoupled.
+message TaskSummary {
+  uint32 id     = 1;
+  string title  = 2;
+  string status = 3;
+}
+
+message DashboardResponse {
+  string message             = 1;
+  User   user                = 2;
+  repeated TaskSummary tasks = 3;   // user's tasks
+  uint32 todo                = 4;   // stats
+  uint32 in_progress         = 5;
+  uint32 done                = 6;
+  uint32 total_tasks         = 7;
+}
+
+// ---------------------------------------------------------
+// SERVICE
+// ---------------------------------------------------------
+
+service UserService {
+  rpc CreateUser        (CreateUserRequest)        returns (UserResponse);
+  rpc GetUser           (GetUserRequest)           returns (UserResponse);
+  rpc GetUserDashboard  (GetUserDashboardRequest)  returns (DashboardResponse);
+}

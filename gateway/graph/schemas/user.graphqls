@@ -1,0 +1,55 @@
+# ---------------------------------------------------------
+# User GraphQL Schema — user-related types, queries, mutations
+#
+# This file covers the User Service's API surface.
+# "extend type Query" adds fields to the Query type
+# defined in task.graphqls — gqlgen merges them.
+# ---------------------------------------------------------
+
+type User {
+  id:    Int!
+  name:  String!
+  email: String!
+}
+
+type UserResponse {
+  message: String!
+  code:    String!
+  user:    User
+}
+
+type TaskSummary {
+  id:     Int!
+  title:  String!
+  status: String!
+}
+
+type DashboardResponse {
+  message:    String!
+  user:       User!
+  tasks:      [TaskSummary!]!
+  todo:       Int!
+  inProgress: Int!
+  done:       Int!
+  totalTasks: Int!
+}
+
+input CreateUserInput {
+  name:  String!
+  email: String!
+}
+
+# ---------------------------------------------------------
+# "extend" means: add these fields to the Query/Mutation
+# type already defined in task.graphqls.
+# Without "extend", gqlgen would see two "type Query" and error.
+# ---------------------------------------------------------
+
+extend type Query {
+  getUser(id: Int!): UserResponse!
+  getUserDashboard(userId: Int!): DashboardResponse!
+}
+
+extend type Mutation {
+  createUser(input: CreateUserInput!): UserResponse!
+}

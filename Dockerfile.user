@@ -1,0 +1,27 @@
+# ---------------------------------------------------------
+# Dockerfile for the User gRPC Service
+#
+# Same multi-stage pattern as Dockerfile.task.
+# Builds on :50052 instead of :50051.
+# ---------------------------------------------------------
+
+# ---- Stage 1: Build ----
+FROM golang:1.27.5-alpine AS builder
+
+WORKDIR /app
+
+COPY go.mod go.sum ./
+RUN go mod download
+
+COPY . .
+
+RUN CGO_ENABLED=0 go build -o /app/user-service ./cmd/user-server/main.go
+
+# ---- Stage 2: Run ----
+FROM alpine:3.20
+
+COPY --from=builder /app/user-service /user-service
+
+EXPOSE 50052
+
+CMD ["/user-service"]

@@ -1,0 +1,42 @@
+# ---------------------------------------------------------
+# Dockerfile for the Task gRPC Service
+#
+# A Dockerfile is a RECIPE to build a Docker image.
+# Each line is a step. Docker runs them top to bottom,
+# caches each step, and only re-runs from the step that changed.
+#
+# We use a "multi-stage build" (two FROM lines):
+#   Stage 1 (builder): has Go compiler, builds the binary
+#   Stage 2 (final):   tiny image, only the binary runs
+# This keeps the final image small (~20MB vs ~1GB).
+# ---------------------------------------------------------
+
+# ---- Stage 1: Build ----
+FROM golang:1.27.5-alpine AS builder
+
+# Set working directory inside the container
+WORKDIR /app
+
+# Copy dependency files FIRST (cached if unchanged)
+COPY go.mod go.sum ./
+RUN go mod download
+
+# Copy all source code
+COPY . .
+
+# Build the binary
+# CGO_ENABLED=0 = no C dependencies (pure Go, runs anywhere)
+# -o /app/task-service = output binary name
+RUN CGO_ENABLED=0 go build -o /app/task-service ./cmd/server/main.go
+
+# ---- Stage 2: Run ----
+FROM alpine:3.20
+
+# Copy ONLY the binary from stage 1
+COPY --from=builder /app/task-service /task-service
+
+# This is the port the service listens on (documentation only)
+EXPOSE 50051
+
+# The command to run when the container starts
+CMD ["/task-service"]

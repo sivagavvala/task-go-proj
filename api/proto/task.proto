@@ -1,0 +1,127 @@
+// ---------------------------------------------------------
+// task.proto — THE CONTRACT
+//
+// This file is the single source of truth.
+// Both the server and client are generated from it.
+// ---------------------------------------------------------
+
+// "syntax" tells protoc which version of protobuf to use.
+// proto3 is the current one — simpler than proto2.
+syntax = "proto3";
+
+// "package" is a namespace so proto files don't clash.
+// It has nothing to do with Go packages.
+package task;
+
+// "option go_package" tells the Go code generator
+// where to put the generated files relative to the module.
+option go_package = "task-go-proj/api/pb";
+
+// ---------------------------------------------------------
+// MESSAGES — the data shapes
+// ---------------------------------------------------------
+// A "message" is like a Go struct. Each field has:
+//   - a type (string, uint32, bool, another message, ...)
+//   - a name
+//   - a FIELD NUMBER (= 1, = 2, ...)
+//
+// The field number is NOT an index — it's the identity
+// of that field on the wire (in the binary bytes).
+// RULE: once deployed, NEVER change or reuse a field number.
+
+// The main Task object — what a row in the DB looks like.
+message Task {
+  uint32 id          = 1;   // auto-generated primary key
+  string title       = 2;   // what the task is
+  string description = 3;   // details (optional)
+  string status      = 4;   // "todo", "in_progress", "done"
+  uint32 created_by  = 5;   // user ID of whoever created it
+}
+
+// ---------------------------------------------------------
+// REQUEST messages — what the caller sends
+// ---------------------------------------------------------
+
+message CreateTaskRequest {
+  string title       = 1;
+  string description = 2;
+  uint32 created_by  = 3;   // which user is creating this task
+}
+
+message GetTaskRequest {
+  uint32 id = 1;
+}
+
+message UpdateTaskRequest {
+  uint32 id          = 1;
+  string title       = 2;
+  string description = 3;
+  string status      = 4;
+}
+
+message DeleteTaskRequest {
+  uint32 id = 1;
+}
+
+message ListTasksRequest {
+  uint32 page       = 1;   // which page (1, 2, 3...)
+  uint32 limit      = 2;   // how many per page
+  string status     = 3;   // filter: only tasks with this status (optional)
+  uint32 created_by = 4;   // filter: only tasks by this user (optional, 0 = all)
+}
+
+// ---------------------------------------------------------
+// RESPONSE messages — what the server sends back
+// ---------------------------------------------------------
+
+message TaskResponse {
+  string message = 1;   // "task created", "task updated", ...
+  string code    = 2;   // gRPC status code as string ("OK", "NOT_FOUND")
+  Task   task    = 3;   // the task data (if applicable)
+}
+
+message TaskListResponse {
+  string        message = 1;
+  string        code    = 2;
+  repeated Task tasks   = 3;   // "repeated" = a list/array of Task
+  uint32        total   = 4;   // total count (for pagination)
+}
+
+message DeleteResponse {
+  string message = 1;
+  string code    = 2;
+}
+
+message TaskStatsResponse {
+  string message = 1;
+  uint32 todo    = 2;
+  uint32 in_progress = 3;
+  uint32 done = 4;
+}
+
+message BulkUpdateStatusRequest {
+  repeated uint32 ids  =1 ;
+  string status = 2;
+}
+
+message BulkUpdateStatusResponse {
+  string message  = 1;
+  uint32 updated_count = 2; 
+}
+
+// ---------------------------------------------------------
+// SERVICE — the operations (the "menu")
+// ---------------------------------------------------------
+// Each "rpc" is one operation: takes a request, returns a response.
+// This is what protoc generates a Go interface from.
+// Your server must implement every rpc listed here.
+
+service TaskService {
+  rpc CreateTask (CreateTaskRequest)  returns (TaskResponse);
+  rpc GetTask    (GetTaskRequest)     returns (TaskResponse);
+  rpc UpdateTask (UpdateTaskRequest)  returns (TaskResponse);
+  rpc DeleteTask (DeleteTaskRequest)  returns (DeleteResponse);
+  rpc ListTasks  (ListTasksRequest)   returns (TaskListResponse);
+  rpc GetTaskStats (ListTasksRequest) returns (TaskStatsResponse);
+  rpc BulkUpdateStatus (BulkUpdateStatusRequest) returns (BulkUpdateStatusResponse);
+}

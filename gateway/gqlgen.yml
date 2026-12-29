@@ -1,0 +1,37 @@
+# ---------------------------------------------------------
+# gqlgen.yml — config for the GraphQL code generator.
+#
+# gqlgen reads your .graphqls schema files and generates:
+#   1. Go types for every GraphQL type (graph/generated/models.go)
+#   2. The server engine (graph/generated/generated.go)
+#   3. Resolver STUBS — empty functions YOU fill in
+#      (graph/resolvers/*.go)
+#
+# It's the GraphQL equivalent of protoc:
+#   proto  → protoc  → Go structs + server interface
+#   schema → gqlgen  → Go models + resolver interface
+# ---------------------------------------------------------
+
+# Where to find schema files
+schema:
+  - graph/schemas/*.graphqls
+
+# Where to put the generated runtime
+exec:
+  filename: graph/generated/generated.go
+  package: generated
+
+# Where to put generated Go types for GraphQL types
+model:
+  filename: graph/generated/models_gen.go
+  package: generated
+
+# Where the resolver struct lives (you write this)
+resolver:
+  layout: follow-schema
+  dir: graph/resolvers
+  package: resolvers
+
+# Don't generate models for types we'll map manually
+# (we'll use the generated ones for simplicity)
+autobind: []

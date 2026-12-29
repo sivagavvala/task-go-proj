@@ -1,0 +1,18 @@
+# ---------------------------------------------------------
+# Dockerfile for the Gateway (GraphQL → gRPC)
+#
+# Same multi-stage pattern as the task service.
+# The only difference is WHICH main.go it builds.
+# ---------------------------------------------------------
+
+FROM golang:1.27.5-alpine AS builder
+WORKDIR /app
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 go build -o /app/gateway-server ./gateway/cmd/server/main.go
+
+FROM alpine:3.20
+COPY --from=builder /app/gateway-server /gateway-server
+EXPOSE 8080
+CMD ["/gateway-server"]

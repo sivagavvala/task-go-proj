@@ -1,0 +1,86 @@
+# ---------------------------------------------------------
+# docker-compose.yml — run ALL services with one command.
+#
+# `docker-compose up --build` does:
+#   1. Starts a Postgres container (no install needed)
+#   2. Builds and starts the task-service container
+#   3. Builds and starts the gateway container
+#   4. Puts them on a shared network so they can find
+#      each other by SERVICE NAME (not localhost)
+#
+# IMPORTANT: inside docker-compose, containers talk using
+# SERVICE NAMES, not localhost.
+#   - Gateway connects to "task-service:50051" (not localhost:50051)
+#   - Task service connects to "db:5432" (not localhost:5432)
+#
+# This is exactly how SignalX does it:
+#   LOGIN_ADDRESS=login-service:50052  (from gateway/.env.local)
+# ---------------------------------------------------------
+
+services:
+  # ---- Database ----
+  db:
+    image: postgres:15-alpine     # official Postgres image, no Dockerfile needed
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: taskdb
+    ports:
+      - "5433:5432"               # 5433 on your machine → 5432 inside container
+                                  # (5433 so it doesn't clash with your local Postgres)
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      retries: 5
+
+  # ---- Task gRPC Service ----
+  task-service:
+    build:
+      context: .                  # build from project root
+      dockerfile: Dockerfile.task
+    environment:
+      DB_HOST: db                 # ← "db" = the service name above
+      DB_USER: postgres
+      DB_PASS: postgres
+      DB_NAME: taskdb
+      DB_PORT: "5432"
+    ports:
+      - "50051:50051"
+    depends_on:
+      db:
+        condition: service_healthy  # wait until Postgres is ready
+
+  # ---- User gRPC Service ----
+  user-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.user
+    environment:
+      DB_HOST: db
+      DB_USER: postgres
+      DB_PASS: postgres
+      DB_NAME: taskdb
+      DB_PORT: "5432"
+      TASK_ADDRESS: task-service:50051  # ← connects to Task Service as a client
+    ports:
+      - "50052:50052"
+    depends_on:
+      db:
+        condition: service_healthy
+      task-service:
+        condition: service_started      # user-service needs task-service running
+
+  # ---- Gateway ----
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile.gateway
+    environment:
+      TASK_ADDRESS: task-service:50051
+      USER_ADDRESS: user-service:50052  # ← NEW: gateway connects to user-service too
+      GATEWAY_PORT: "8080"
+    ports:
+      - "8080:8080"
+    depends_on:
+      - task-service
+      - user-service                    # ← wait for both services
